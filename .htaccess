@@ -1,0 +1,102 @@
+# Digital Library - Apache Configuration
+# Bu dosya projenin hem localhost hem de production ortamında çalışmasını sağlar
+
+# Hata Sayfaları
+ErrorDocument 404 /404.html
+ErrorDocument 403 /403.html
+ErrorDocument 500 /500.html
+
+# Karakter Kodlaması
+AddDefaultCharset UTF-8
+
+# MIME Types
+AddType application/javascript .js
+AddType text/css .css
+AddType image/svg+xml .svg
+
+# Dosya İndirme Koruması
+<FilesMatch "\.(php|html|htm)$">
+    Require all granted
+</FilesMatch>
+
+# Hassas Dosyaları Koruma
+<FilesMatch "^(config\.php|auth_config\.php|\.env|\.git|\.htaccess|composer\.json|composer\.lock)$">
+    Require all denied
+</FilesMatch>
+
+# Database ve Docs Klasörlerini Koruma
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    
+    # Database klasörüne erişimi engelle (match_uploads_images.php hariç)
+    RewriteCond %{REQUEST_URI} !^/database/match_uploads_images\.php$ [NC]
+    RewriteRule ^database/ - [F,L]
+    
+    # Docs klasörüne direkt erişimi engelle (isteğe bağlı)
+    # RewriteRule ^docs/ - [F,L]
+</IfModule>
+
+# Dizin Listelemeyi Kapat
+Options -Indexes
+
+# Sıkıştırma (Performans için)
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json
+</IfModule>
+
+# Browser Cache (Performans için)
+<IfModule mod_expires.c>
+    ExpiresActive On
+    
+    # Resimler
+    ExpiresByType image/jpeg "access plus 1 month"
+    ExpiresByType image/png "access plus 1 month"
+    ExpiresByType image/gif "access plus 1 month"
+    ExpiresByType image/svg+xml "access plus 1 month"
+    
+    # CSS ve JavaScript
+    ExpiresByType text/css "access plus 1 week"
+    ExpiresByType application/javascript "access plus 1 week"
+    
+    # Fonts
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType font/woff "access plus 1 year"
+</IfModule>
+
+# URL Rewriting (ihtiyaca göre aktif edin)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # RewriteBase otomatik tespit edilir, manuel ayar gerekmez
+    
+    # HTTPS yönlendirmesi (production için - gerekirse aktif edin)
+    # RewriteCond %{HTTPS} off
+    # RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+    
+    # www olmadan yönlendirme (isteğe bağlı)
+    # RewriteCond %{HTTP_HOST} ^www\.(.*)$ [NC]
+    # RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
+</IfModule>
+
+# PHP Ayarları (hosting izin veriyorsa)
+<IfModule mod_php7.c>
+    php_value upload_max_filesize 10M
+    php_value post_max_size 10M
+    php_value max_execution_time 300
+    php_value max_input_time 300
+</IfModule>
+
+# Güvenlik Başlıkları
+<IfModule mod_headers.c>
+    # XSS Koruması
+    Header set X-XSS-Protection "1; mode=block"
+    
+    # Clickjacking Koruması
+    Header always append X-Frame-Options SAMEORIGIN
+    
+    # MIME Type Sniffing Koruması
+    Header set X-Content-Type-Options "nosniff"
+    
+    # Referrer Policy
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
